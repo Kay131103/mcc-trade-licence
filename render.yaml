@@ -1,8 +1,8 @@
-# Render.com blueprint — deploy this repo with one click from the Render dashboard.
+# Render.com blueprint — an ALTERNATIVE deploy target. The primary one is
+# Vercel (Neon integration provides DATABASE_URL automatically).
 # Free tier: the service sleeps after ~15 min idle (first load then takes ~1 min).
-# Data persistence: create a free Turso database (turso.tech), then add
-#   TURSO_DATABASE_URL / TURSO_AUTH_TOKEN in the service's Environment tab.
-# Without them the app runs on a local SQLite file and auto-reseeds demo data on boot.
+# Data: add your Neon connection string as DATABASE_URL in the service's
+# Environment tab; tables are created and demo data seeded on first boot.
 
 services:
   - type: web

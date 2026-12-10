@@ -1,18 +1,20 @@
-import { sqliteTable, integer, text } from "drizzle-orm/sqlite-core";
+import { pgTable, serial, integer, text } from "drizzle-orm/pg-core";
 
 /**
  * Trade licence applications flowing through the MCC (Mangaluru City
  * Corporation) verification -> inspection -> fee -> decision workflow.
+ * Storage is PostgreSQL (Neon's free tier in production; any Postgres
+ * works — including a local one for development).
  */
-export const applications = sqliteTable("applications", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const applications = pgTable("applications", {
+  id: serial("id").primaryKey(),
   applicantName: text("applicant_name").notNull(),
   applicantNameKn: text("applicant_name_kn").notNull(),
   phone: text("phone").notNull(),
   businessName: text("business_name").notNull(),
   businessNameKn: text("business_name_kn").notNull(),
   tradeType: text("trade_type").notNull(), // FISH | MEAT | HOTEL | BAR | KIRANA | FRUIT
-  ward: text("ward").notNull(), // ward name key, see WARDS in lib/wards.ts
+  ward: text("ward").notNull(), // ward name key, see WARDS in lib/domain.ts
   zone: text("zone").notNull().default("C"), // A (central) | B | C
   address: text("address").notNull(),
   areaSqft: integer("area_sqft").notNull().default(0),
@@ -21,7 +23,7 @@ export const applications = sqliteTable("applications", {
   // Status: NEW | DOCS_VERIFIED | INSPECTION_DONE | FEE_PAID | AWAITING_APPROVAL | APPROVED | REJECTED | RETURNED
   // (AWAITING_APPROVAL kept as the canonical name for the final step.)
 
-  // Step 1: document verification (JSON string: { [docKey]: true | "missing" })
+  // Step 1: document verification (JSON string: { [docKey]: true })
   docs: text("docs").notNull().default("{}"),
   docsVerified: integer("docs_verified").notNull().default(0), // 0/1
   docNote: text("doc_note").notNull().default(""),
@@ -33,7 +35,7 @@ export const applications = sqliteTable("applications", {
   inspectionDate: text("inspection_date").notNull().default(""),
 
   // Step 3: fee
-  feeAmount: integer("fee_amount"), // paise-free rupees, null until assessed
+  feeAmount: integer("fee_amount"), // rupees, null until assessed
   feeBreakdown: text("fee_breakdown").notNull().default(""),
   feePaid: integer("fee_paid").notNull().default(0), // 0/1
 
@@ -47,8 +49,8 @@ export const applications = sqliteTable("applications", {
 });
 
 /** Append-only audit trail — every action and status change lands here. */
-export const events = sqliteTable("events", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const events = pgTable("events", {
+  id: serial("id").primaryKey(),
   applicationId: integer("application_id").notNull(),
   at: text("at").notNull(), // ISO timestamp
   actor: text("actor").notNull(),
@@ -60,8 +62,8 @@ export const events = sqliteTable("events", {
   aiAssisted: integer("ai_assisted").notNull().default(0), // 0/1 — an AI draft was accepted
 });
 
-export const users = sqliteTable("users", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   name: text("name").notNull(),

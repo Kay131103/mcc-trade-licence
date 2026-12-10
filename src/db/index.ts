@@ -1,62 +1,60 @@
-import fs from "node:fs";
-import path from "node:path";
-import { createClient, type Client } from "@libsql/client";
-import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import * as schema from "./schema";
 
 /**
- * Storage: libSQL (Turso-compatible SQLite).
+ * Storage: PostgreSQL.
  *
- * - With `TURSO_DATABASE_URL` (+ optional `TURSO_AUTH_TOKEN`) set, every
- *   write goes straight to a free cloud database, so demo data survives
- *   restarts on any host.
- * - Without it, the same driver opens a local `file:` SQLite database —
- *   zero-config local development. One code path for both.
+ * - `DATABASE_URL` (Neon's free tier is the intended production target,
+ *   but any Postgres works) — the URL carries credentials and SSL mode.
+ * - Tables are created if missing and demo data is seeded exactly once
+ *   on a fresh database, so deploys are hands-off.
  */
-export type AppDb = LibSQLDatabase<typeof schema>;
-
-interface State {
-  client: Client;
-  db: AppDb;
-}
+export type AppDb = NodePgDatabase<typeof schema>;
 
 declare global {
   // eslint-disable-next-line no-var
-  var __mccDbState: State | undefined;
-  // eslint-disable-next-line no-var
-  var __mccDbInit: Promise<State> | undefined;
+  var __mccPool: Pool | undefined;
 }
 
-function makeClient(): Client {
-  const url = process.env.TURSO_DATABASE_URL?.trim();
-  if (url) {
-    const token = process.env.TURSO_AUTH_TOKEN?.trim();
-    return createClient({ url, authToken: token || undefined });
+function connectionString(): string {
+  const url =
+    process.env.DATABASE_URL ??
+    process.env.NEON_DATABASE_URL ??
+    process.env.POSTGRES_URL;
+  if (!url?.trim()) {
+    throw new Error(
+      "DATABASE_URL is not set. Create a free database at neon.tech and " +
+        "put its connection string in .env as DATABASE_URL=postgresql://..."
+    );
   }
-  const file = path.join(process.cwd(), "data", "mcc.db");
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  // Windows paths need forward slashes for a file: URL.
-  return createClient({ url: `file:${file.replace(/\\/g, "/")}` });
+  return url.trim();
 }
 
-async function initState(): Promise<State> {
-  const client = makeClient();
-  const db = drizzle(client, { schema });
-  const state: State = { client, db };
-  globalThis.__mccDbState = state;
-  return state;
+function makePool(): Pool {
+  const url = connectionString();
+  const isLocal = /localhost|127\.0\.0\.1/.test(url);
+  return new Pool({
+    connectionString: url,
+    max: 5,
+    // Cloud providers (Neon) require TLS; a local server does not.
+    ssl: isLocal ? undefined : { rejectUnauthorized: false },
+  });
+}
+
+function getPool(): Pool {
+  globalThis.__mccPool ??= makePool();
+  return globalThis.__mccPool;
 }
 
 /** Get the (lazily initialised) shared database. */
-export function getDb(): Promise<State> {
-  if (globalThis.__mccDbState) return Promise.resolve(globalThis.__mccDbState);
-  globalThis.__mccDbInit ??= initState();
-  return globalThis.__mccDbInit;
+export function getDb(): AppDb {
+  return drizzle(getPool(), { schema });
 }
 
 const DDL = `
   CREATE TABLE IF NOT EXISTS applications (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     applicant_name TEXT NOT NULL,
     applicant_name_kn TEXT NOT NULL,
     phone TEXT NOT NULL,
@@ -86,7 +84,7 @@ const DDL = `
     created_at TEXT NOT NULL DEFAULT ''
   );
   CREATE TABLE IF NOT EXISTS events (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     application_id INTEGER NOT NULL,
     at TEXT NOT NULL,
     actor TEXT NOT NULL,
@@ -98,7 +96,7 @@ const DDL = `
     ai_assisted INTEGER NOT NULL DEFAULT 0
   );
   CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     name TEXT NOT NULL,
@@ -112,19 +110,16 @@ const DDL = `
 
 /** Create tables if missing and seed demo data exactly once on a fresh database. */
 export async function initDb(): Promise<AppDb> {
-  const state = await getDb();
-  await state.client.executeMultiple(DDL);
-  const users = await state.client.execute("SELECT COUNT(*) AS c FROM users");
-  if (Number(users.rows[0]?.c ?? 0) === 0) {
+  const db = getDb();
+  const pool = getPool();
+  await pool.query(DDL);
+  const counts = await pool.query<{ c: number }>("SELECT COUNT(*)::int AS c FROM users");
+  if ((counts.rows[0]?.c ?? 0) === 0) {
     const { seed } = await import("./seed");
-    await seed(state.db);
+    await seed(db);
   }
-  return state.db;
+  return db;
 }
 
-/**
- * Writes on libSQL commit immediately (it is a real database server, not
- * an in-memory snapshot), so the old flush-to-disk step is no longer
- * needed. Kept as a no-op so call sites stay unchanged.
- */
+/** Writes commit immediately on a real server — kept as a no-op for call sites. */
 export function persistDb(): void {}

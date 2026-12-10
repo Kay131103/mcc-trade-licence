@@ -70,7 +70,7 @@ Why I believe it will work: the intervention is deliberately **narrow** — it d
 | Decision | Choice | Why |
 |---|---|---|
 | Framework | **Next.js 15 (App Router) + TypeScript + Server Actions** | One deployable; server components keep DB logic off the client; forms post directly to server actions — no API layer to maintain for a CRUD-workflow app |
-| Database | **libSQL (Turso-compatible SQLite) + Drizzle ORM** | One driver for both worlds: a local `file:` SQLite DB for development, a free cloud database (Turso) in production via two env vars — demo data survives restarts. Drizzle gives typed schemas; all queries are plain SQLite, so swapping engines is a config change, not a rewrite |
+| Database | **PostgreSQL via Drizzle ORM — Neon's free tier** | A real cloud database at zero cost, no card; the connection string is one env var (`DATABASE_URL`). Tables are created and demo data seeded automatically on first boot. Drizzle keeps queries type-safe and dialect-neutral — the storage engine was swapped twice during development without touching a single query |
 | AI | **Deterministic rules engine with an LLM-shaped interface** (`aiDocCheck`, `aiInspectionDraft`, `aiFeeAdvice`, `aiCaseSummary`) | Reliable demo everywhere, no key leakage, no per-token cost; the function signatures are the integration contract for a real model |
 | i18n | Hand-rolled typed dictionary (≈90 strings), language in a cookie | 90 strings don't justify an i18n framework; a typed dictionary makes missing translations a compile error — important when Kannada is involved |
 | Auth | HMAC-signed session cookie + hashed demo passwords | Right size for the assignment; the pattern (sign → verify → load user) maps 1:1 to real SSO later |
@@ -80,7 +80,7 @@ Why I believe it will work: the intervention is deliberately **narrow** — it d
 
 ```
 src/
-  db/         schema.ts · index.ts (libSQL client + DDL/seed) · seed.ts (Mangalore demo data)
+  db/         schema.ts · index.ts (pg pool + DDL/seed) · seed.ts (Mangalore demo data)
   lib/        flow.ts (state machine, SAKALA SLA) · fees.ts (rate card) · ai.ts (assistance engine)
               domain.ts (trades/wards/docs, bilingual) · i18n.ts · session.ts · format.ts
   app/        login/ · (console)/ dashboard, applications/[id], new · actions.ts (all server actions)
@@ -93,28 +93,26 @@ src/
 git clone <repo-url>
 cd mcc-trade-licence
 npm install
-npm run dev        # → http://localhost:3000
 ```
 
-- Log in with `ravi / mcc@123` or `vasanthi / mcc@123`
-- Without any env vars, data lives in a local SQLite file (`data/mcc.db`), auto-created and seeded with Mangalore demo data on first run
-- Optional: point it at a **free cloud database** so data survives restarts and redeploys (turso.tech — free tier, no card):
+- Create a free database at **neon.tech** (sign in with GitHub → new project → copy the **Connection string**), then:
   ```bash
-  # one-time, with the Turso CLI
-  turso db create mcc
-  turso db show mcc --url      # → TURSO_DATABASE_URL
-  turso db tokens create mcc   # → TURSO_AUTH_TOKEN
+  cp .env.example .env    # and paste the string as DATABASE_URL=...
+  npm run dev             # → http://localhost:3000
   ```
-  then set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in `.env` / your host's dashboard
+- Log in with `ravi / mcc@123` or `vasanthi / mcc@123`
+- On first boot the app creates its tables in your Neon database and seeds the Mangalore demo data — the dashboard is immediately populated
+- Any Postgres works (local server, Supabase, Railway…) — only `DATABASE_URL` changes
 
 Production build: `npm run build && npm start`.
 
-**Deploying free (Render):**
+**Deploying (Vercel + Neon):**
 
-1. Push the repo to GitHub (below), then go to `render.com` → **New → Blueprint** → pick this repo. `render.yaml` in the repo root configures everything (free tier, Node 20, auto `SESSION_SECRET`).
-2. In the service's **Environment** tab, add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` — from then on the database is in the cloud and survives restarts. (Skip this and the app still works, auto-reseeding demo data on each boot.)
-3. First deploy takes ~3–4 min; the live URL appears on the service page.
-4. Free-tier note: the service sleeps after ~15 min idle — the first visit then takes up to a minute.
+1. Push the repo to GitHub. In **Vercel** (Neon is already connected to the account), click **New Project → Import** the repo — the Neon integration auto-provides `DATABASE_URL`; no manual env setup needed.
+2. Deploy. On first boot the app creates its tables in Neon and seeds the Mangalore demo data; from then on data persists across restarts and redeploys.
+3. Free-tier note: serverless functions have brief cold starts; the first visit after a pause takes a few seconds.
+
+*(Alternative: `render.com` — a `render.yaml` blueprint ships with the repo; add `DATABASE_URL` in the service's Environment tab.)*
 
 Run with `node` ≥ 18 (tested on Node 20).
 
