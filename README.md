@@ -1,5 +1,7 @@
 # ವ್ಯಾಪಾರ ಪರವಾನಗಿ ವ್ಯವಸ್ಥೆ · Trade Licence Workflow — Mangaluru City Corporation
 
+**Live demo:** https://mcc-trade-licence.vercel.app · logins below
+
 A bilingual (Kannada ⇄ English) workflow application for **trade licence processing at Mangaluru City Corporation (MCC)**, built for the field and extension-level officers who actually move these files — Health Inspectors at ward offices and the Health Officer who signs the final order.
 
 Built by Krithi, from Mangalore — the businesses, wards and language in the demo data are the ones you see on K.S. Rao Road every day.
