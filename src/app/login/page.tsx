@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { currentUser, getLang } from "@/lib/session";
 import { t } from "@/lib/i18n";
-import { setLangAction } from "../actions";
-import { loginAction } from "../actions";
+import { setLangAction, loginAction } from "../actions";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export default async function LoginPage({
   searchParams,
@@ -54,12 +54,7 @@ export default async function LoginPage({
               <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-rose-200">{t(lang, "badLogin")}</p>
             )}
 
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-teal-700 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
-            >
-              {t(lang, "signIn")}
-            </button>
+            <SubmitButton label={t(lang, "signIn")} pendingLabel={lang === "kn" ? "ಪ್ರವೇಶಿಸಲಾಗುತ್ತಿದೆ..." : "Signing in..."} />
           </form>
 
           <form action={setLangAction} className="mt-4 flex justify-center gap-2 border-t border-stone-100 pt-4">

@@ -109,16 +109,26 @@ const DDL = `
 `;
 
 /** Create tables if missing and seed demo data exactly once on a fresh database. */
+declare global {
+  // eslint-disable-next-line no-var
+  var __mccDbReady: Promise<AppDb> | undefined;
+}
+
 export async function initDb(): Promise<AppDb> {
-  const db = getDb();
-  const pool = getPool();
-  await pool.query(DDL);
-  const counts = await pool.query<{ c: number }>("SELECT COUNT(*)::int AS c FROM users");
-  if ((counts.rows[0]?.c ?? 0) === 0) {
-    const { seed } = await import("./seed");
-    await seed(db);
-  }
-  return db;
+  // Once per process: DDL + seed check cost 2–3 network round trips, so
+  // repeat calls reuse the completed initialisation instead.
+  globalThis.__mccDbReady ??= (async () => {
+    const db = getDb();
+    const pool = getPool();
+    await pool.query(DDL);
+    const counts = await pool.query<{ c: number }>("SELECT COUNT(*)::int AS c FROM users");
+    if ((counts.rows[0]?.c ?? 0) === 0) {
+      const { seed } = await import("./seed");
+      await seed(db);
+    }
+    return db;
+  })();
+  return globalThis.__mccDbReady;
 }
 
 /** Writes commit immediately on a real server — kept as a no-op for call sites. */
