@@ -36,6 +36,25 @@ Each application moves through a visible 4-step workflow:
 
 Every action — including *that an AI draft was used* — is appended to an **audit timeline** on the application. The officer **always makes the final call**; AI output is only ever a draft to accept, edit or ignore.
 
+```mermaid
+stateDiagram-v2
+    [*] --> NEW: ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ್ದಾರೆ
+    NEW --> DOCS_VERIFIED: ದಾಖಲೆ ಪರಿಶೀಲನೆ (step 1)
+    NEW --> RETURNED: ದಾಖಲೆ ಕೊರತೆ — ಹಿಂತಿರುಗಿಸಿ
+    DOCS_VERIFIED --> INSPECTION_DONE: ಕ್ಷೇತ್ರ ಪರಿಶೀಲನೆ (step 2)
+    INSPECTION_DONE --> AWAITING_APPROVAL: ಶುಲ್ಕ ಪಾವತಿ (step 3)
+    AWAITING_APPROVAL --> APPROVED: ಅನುಮೋದನೆ (step 4)
+    AWAITING_APPROVAL --> REJECTED: ತಿರಸ್ಕರಿಸಿ (step 4)
+    AWAITING_APPROVAL --> RETURNED: ಸ್ಪಷ್ಟನೆ ಕೇಳಿ (step 4)
+    RETURNED --> NEW: ಅರ್ಜಿದಾರ ಪರಿಹರಿಸಿ ಪುನಃ ಸಲ್ಲಿಸಿದ್ದಾರೆ
+    APPROVED --> [*]: ಪರವಾನಗಿ ಸಂಖ್ಯೆ ನೀಡಲಾಗಿದೆ
+    REJECTED --> [*]
+```
+
+![Dashboard — pending applications with SAKALA deadlines and the attention-first queue](docs/screenshots/dashboard.jpg)
+
+![Application detail — document checklist with AI-suggested verification note, in Kannada](docs/screenshots/application-ai.jpg)
+
 ### Logging in
 
 Two role-based accounts ship with the app — **credentials are shared in the submission email** (kept out of this public repository deliberately):
@@ -103,6 +122,12 @@ npm install
   ```bash
   cp .env.example .env    # and paste the string as DATABASE_URL=...
   npm run dev             # → http://localhost:3000
+  ```
+- **No cloud account?** Run a bundled local Postgres instead:
+  ```bash
+  npm run pg              # embedded local Postgres on :5433 (first run downloads ~40 MB)
+  # in .env: DATABASE_URL=postgresql://mcc:mcc@127.0.0.1:5433/mcc
+  npm run dev
   ```
 - Log in with the account from the submission email (two roles: Health Inspector and Health Officer)
 - On first boot the app creates its tables in your Neon database and seeds the Mangalore demo data — the dashboard is immediately populated
