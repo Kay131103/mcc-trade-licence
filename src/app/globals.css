@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans Kannada", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  font-family: var(--font-sans);
+}
+
+body {
+  background: #f4f6f8;
+  color: #1a2b32;
+}
+
+/* Kannada renders slightly taller — give it a touch more air */
+:lang(kn) body,
+[data-lang="kn"] body {
+  line-height: 1.65;
+}
+
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+}
