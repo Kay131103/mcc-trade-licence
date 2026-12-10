@@ -4,7 +4,7 @@
 
 A bilingual (Kannada ⇄ English) workflow application for **trade licence processing at Mangaluru City Corporation (MCC)**, built for the field and extension-level officers who actually move these files - Health Inspectors at ward offices and the Health Officer who signs the final order.
 
-Built by Krithi, from Mangalore - the businesses, wards and language in the demo data are the ones you see on K.S. Rao Road every day.
+Built by Krithi, from Mangalore — the businesses, wards and language in the demo data are the ones you see on K.S. Rao Road every day.
 
 ---
 
@@ -34,13 +34,13 @@ Each application moves through a visible 4-step workflow:
 | 3 | ಶುಲ್ಕ ನಿಗದಿ · Fee assessment | Inspector | Fee computed from the rate card (base × zone × area), editable, payment recorded |
 | 4 | ಅಂತಿಮ ನಿರ್ಧಾರ · Final decision | Officer | Full case summary + risk flags → **Approve / Reject / Return**, order note drafted |
 
-Every action - including *that an AI draft was used* - is appended to an **audit timeline** on the application. The officer **always makes the final call**; AI output is only ever a draft to accept, edit or ignore.
+Every action — including *that an AI draft was used* - is appended to an **audit timeline** on the application. The officer **always makes the final call**; AI output is only ever a draft to accept, edit or ignore.
 
 ### Who does what - the two workers
 
 The two logins see the same dashboard, but their day looks different:
 
-**ಆರೋಗ್ಯ ನಿರೀಕ್ಷಕ · Health Inspector** (ward office - steps 1–3)
+**ಆರೋಗ್ಯ ನಿರೀಕ್ಷಕ · Health Inspector** (ward office — steps 1–3)
 
 1. Opens the dashboard: the **attention-first queue** is their morning list - overdue SAKALA files on top, files returned for rework next
 2. Opens the top file → **step 1 · documents**: ticks the checklist against what's in the file; the AI panel flags gaps (missing FSSAI, a bar without registration…) and drafts the verification note. Either *send for inspection* or *return to applicant* with one click
@@ -48,7 +48,7 @@ The two logins see the same dashboard, but their day looks different:
 4. Step 3 · **fee**: the rate-card breakdown (trade × zone × area) is computed and shown; adjust if needed, record the payment, send the file up
 5. Done - the file is now the **Health Officer's** to decide. The Inspector never makes the final call.
 
-**ಆರೋಗ್ಯಾಧಿಕಾರಿ · Health Officer** (MCC central office - step 4)
+**ಆರೋಗ್ಯಾಧಿಕಾರಿ · Health Officer** (MCC central office — step 4)
 
 1. Opens the dashboard: for them the queue that matters is **"Awaiting decision"** - every file arriving there already has documents verified, inspection done and fee paid
 2. Opens a file → **step 4 · decision**: the AI hands them a 4-line **case summary** (who, when, what was checked, what was paid) and lists every unresolved flag from earlier steps - nothing is hidden, nothing needs re-reading
@@ -61,7 +61,7 @@ In short: the Inspector's world is *the queue and the checklist*; the Officer's 
 stateDiagram-v2
     [*] --> NEW: ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ್ದಾರೆ
     NEW --> DOCS_VERIFIED: ದಾಖಲೆ ಪರಿಶೀಲನೆ (step 1)
-    NEW --> RETURNED: ದಾಖಲೆ ಕೊರತೆ - ಹಿಂತಿರುಗಿಸಿ
+    NEW --> RETURNED: ದಾಖಲೆ ಕೊರತೆ — ಹಿಂತಿರುಗಿಸಿ
     DOCS_VERIFIED --> INSPECTION_DONE: ಕ್ಷೇತ್ರ ಪರಿಶೀಲನೆ (step 2)
     INSPECTION_DONE --> AWAITING_APPROVAL: ಶುಲ್ಕ ಪಾವತಿ (step 3)
     AWAITING_APPROVAL --> APPROVED: ಅನುಮೋದನೆ (step 4)
@@ -96,7 +96,7 @@ The AI is a **deterministic rules engine** (`src/lib/ai.ts`) shaped exactly like
 | 3 · Fee | Computes the fee from the schedule of rates with a visible breakdown, and warns when fee collection shouldn't proceed (e.g. FSSAI still missing) | Kills arithmetic errors and "under-charging" disputes; the worker can still override the amount |
 | 4 · Decision | Assembles the **whole case file into a 4-line summary**, surfaces unresolved flags from earlier steps, and drafts the order note for each decision type | The officer reads 30 files a day; the summary is the cover sheet that makes each decision defensible |
 
-Design rule enforced in the UI: every AI panel says **"AI ಸಲಹೆ ನೆರವಾಗಿದೆ ಮಾತ್ರ - ಅಂತಿಮ ನಿರ್ಧಾರ ನಿಮ್ಮದು"** (*AI only assists - the final call is always yours*), and using a draft is recorded in the history (`AI ಸಹಾಯದೊಂದಿಗೆ` tag) for accountability.
+Design rule enforced in the UI: every AI panel says **"AI ಸಲಹೆ ನೆರವಾಗಿದೆ ಮಾತ್ರ — ಅಂತಿಮ ನಿರ್ಧಾರ ನಿಮ್ಮದು"** (*AI only assists - the final call is always yours*), and using a draft is recorded in the history (`AI ಸಹಾಯದೊಂದಿಗೆ` tag) for accountability.
 
 ## 4 · Measuring impact
 
@@ -114,7 +114,7 @@ Why I believe it will work: the intervention is deliberately **narrow** - it doe
 | Decision | Choice | Why |
 |---|---|---|
 | Framework | **Next.js 15 (App Router) + TypeScript + Server Actions** | One deployable; server components keep DB logic off the client; forms post directly to server actions - no API layer to maintain for a CRUD-workflow app |
-| Database | **PostgreSQL via Drizzle ORM - Neon's free tier** | A real cloud database at zero cost, no card; the connection string is one env var (`DATABASE_URL`). Tables are created and demo data seeded automatically on first boot. Drizzle keeps queries type-safe and dialect-neutral - the storage engine was swapped twice during development without touching a single query |
+| Database | **PostgreSQL via Drizzle ORM — Neon's free tier** | A real cloud database at zero cost, no card; the connection string is one env var (`DATABASE_URL`). Tables are created and demo data seeded automatically on first boot. Drizzle keeps queries type-safe and dialect-neutral - the storage engine was swapped twice during development without touching a single query |
 | AI | **Deterministic rules engine with an LLM-shaped interface** (`aiDocCheck`, `aiInspectionDraft`, `aiFeeAdvice`, `aiCaseSummary`) | Reliable demo everywhere, no key leakage, no per-token cost; the function signatures are the integration contract for a real model |
 | i18n | Hand-rolled typed dictionary (≈90 strings), language in a cookie | 90 strings don't justify an i18n framework; a typed dictionary makes missing translations a compile error - important when Kannada is involved |
 | Auth | HMAC-signed session cookie + hashed demo passwords | Right size for the assignment; the pattern (sign → verify → load user) maps 1:1 to real SSO later |
@@ -151,7 +151,7 @@ npm install
   npm run dev
   ```
 - Log in with the account from the submission email (two roles: Health Inspector and Health Officer)
-- On first boot the app creates its tables in your Neon database and seeds the Mangalore demo data - the dashboard is immediately populated
+- On first boot the app creates its tables in your Neon database and seeds the Mangalore demo data — the dashboard is immediately populated
 - Any Postgres works (local server, Supabase, Railway…) - only `DATABASE_URL` changes
 
 Production build: `npm run build && npm start`.
@@ -162,17 +162,17 @@ Production build: `npm run build && npm start`.
 2. Deploy. On first boot the app creates its tables in Neon and seeds the Mangalore demo data; from then on data persists across restarts and redeploys.
 3. Free-tier note: serverless functions have brief cold starts; the first visit after a pause takes a few seconds.
 
-*(Alternative: `render.com` - a `render.yaml` blueprint ships with the repo; add `DATABASE_URL` in the service's Environment tab.)*
+*(Alternative: `render.com` — a `render.yaml` blueprint ships with the repo; add `DATABASE_URL` in the service's Environment tab.)*
 
 Run with `node` ≥ 18 (tested on Node 20).
 
 ## 7 · Try this flow to see everything
 
-1. Log in as the **Health Inspector**, dashboard shows overdue files first (e.g. *Shetty Lunch Home*, Hampankatta - 12 days old)
+1. Log in as the **Health Inspector**, dashboard shows overdue files first (e.g. *Shetty Lunch Home*, Hampankatta — 12 days old)
 2. Open **Hilal Fish Merchants** (step 1) → AI flags the missing FSSAI → accept its draft note → *Documents verified*
 3. On the next file, tick the inspection boxes and type one line of field notes → watch the **live AI-drafted report in Kannada** → use it → submit
 4. Record the fee (AI shows the rate-card breakdown) → send for decision
-5. Switch to the **Health Officer** → open the awaiting file → read the AI case summary → **Approve** - the licence number `MCC/TL/2026/…` is issued and the whole trail is in the history
+5. Switch to the **Health Officer** → open the awaiting file → read the AI case summary → **Approve** — the licence number `MCC/TL/2026/…` is issued and the whole trail is in the history
 
 ---
 
