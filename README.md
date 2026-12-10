@@ -36,6 +36,27 @@ Each application moves through a visible 4-step workflow:
 
 Every action — including *that an AI draft was used* — is appended to an **audit timeline** on the application. The officer **always makes the final call**; AI output is only ever a draft to accept, edit or ignore.
 
+### Who does what — the two workers
+
+The two logins see the same dashboard, but their day looks different:
+
+**ಆರೋಗ್ಯ ನಿರೀಕ್ಷಕ · Health Inspector** (ward office — steps 1–3)
+
+1. Opens the dashboard: the **attention-first queue** is their morning list — overdue SAKALA files on top, files returned for rework next
+2. Opens the top file → **step 1 · documents**: ticks the checklist against what's in the file; the AI panel flags gaps (missing FSSAI, a bar without registration…) and drafts the verification note. Either *send for inspection* or *return to applicant* with one click
+3. Steps 2 · **field inspection**: walks to the shop with the checklist on the phone — hygiene, water, waste, fire safety — ticks what's on the ground, types one rough line of notes; the **AI writes the formal report** on the spot. Accept, tweak, submit
+4. Step 3 · **fee**: the rate-card breakdown (trade × zone × area) is computed and shown; adjust if needed, record the payment, send the file up
+5. Done — the file is now the **Health Officer's** to decide. The Inspector never makes the final call.
+
+**ಆರೋಗ್ಯಾಧಿಕಾರಿ · Health Officer** (MCC central office — step 4)
+
+1. Opens the dashboard: for them the queue that matters is **"Awaiting decision"** — every file arriving there already has documents verified, inspection done and fee paid
+2. Opens a file → **step 4 · decision**: the AI hands them a 4-line **case summary** (who, when, what was checked, what was paid) and lists every unresolved flag from earlier steps — nothing is hidden, nothing needs re-reading
+3. Reads the summary, picks **Approve / Reject / Return**; the AI has drafted the order note for the chosen action
+4. Edits or accepts the order, records the decision → the licence number is issued (or the file returns to the applicant with reasons), and the full trail is stamped with their name and time
+
+In short: the Inspector's world is *the queue and the checklist*; the Officer's world is *the summary and the signature*. The app gives each exactly that — and neither role can skip what the other did, because every step is logged.
+
 ```mermaid
 stateDiagram-v2
     [*] --> NEW: ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ್ದಾರೆ
