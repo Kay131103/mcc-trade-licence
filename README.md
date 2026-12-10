@@ -36,12 +36,14 @@ Each application moves through a visible 4-step workflow:
 
 Every action — including *that an AI draft was used* — is appended to an **audit timeline** on the application. The officer **always makes the final call**; AI output is only ever a draft to accept, edit or ignore.
 
-### Demo logins
+### Logging in
 
-| User | Role | Password |
-|---|---|---|
-| `ravi` | ಆರೋಗ್ಯ ನಿರೀಕ್ಷಕ · Health Inspector, Hampankatta Ward Office | `mcc@123` |
-| `vasanthi` | ಆರೋಗ್ಯಾಧಿಕಾರಿ · Health Officer, MCC Central Office | `mcc@123` |
+Two role-based accounts ship with the app — **credentials are shared in the submission email** (kept out of this public repository deliberately):
+
+| User | Role |
+|---|---|
+| Health Inspector | ಆರೋಗ್ಯ ನಿರೀಕ್ಷಕ — handles steps 1–3 (documents, inspection, fee) at the ward office |
+| Health Officer | ಆರೋಗ್ಯಾಧಿಕಾರಿ — signs the final decision (step 4) |
 
 ## 3 · Where AI helps, and why
 
@@ -102,7 +104,7 @@ npm install
   cp .env.example .env    # and paste the string as DATABASE_URL=...
   npm run dev             # → http://localhost:3000
   ```
-- Log in with `ravi / mcc@123` or `vasanthi / mcc@123`
+- Log in with the account from the submission email (two roles: Health Inspector and Health Officer)
 - On first boot the app creates its tables in your Neon database and seeds the Mangalore demo data — the dashboard is immediately populated
 - Any Postgres works (local server, Supabase, Railway…) — only `DATABASE_URL` changes
 
@@ -120,11 +122,11 @@ Run with `node` ≥ 18 (tested on Node 20).
 
 ## 7 · Try this flow to see everything
 
-1. Log in as **ravi**, dashboard shows overdue files first (e.g. *Shetty Lunch Home*, Hampankatta — 12 days old)
+1. Log in as the **Health Inspector**, dashboard shows overdue files first (e.g. *Shetty Lunch Home*, Hampankatta — 12 days old)
 2. Open **Hilal Fish Merchants** (step 1) → AI flags the missing FSSAI → accept its draft note → *Documents verified*
 3. On the next file, tick the inspection boxes and type one line of field notes → watch the **live AI-drafted report in Kannada** → use it → submit
 4. Record the fee (AI shows the rate-card breakdown) → send for decision
-5. Log in as **vasanthi** → open the awaiting file → read the AI case summary → **Approve** — the licence number `MCC/TL/2026/…` is issued and the whole trail is in the history
+5. Switch to the **Health Officer** → open the awaiting file → read the AI case summary → **Approve** — the licence number `MCC/TL/2026/…` is issued and the whole trail is in the history
 
 ---
 

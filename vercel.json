@@ -1,5 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci --include=dev",
-  "buildCommand": "npm run build"
+  "services": {
+    "mcc-trade-licence": {
+      "root": ".",
+      "framework": "nextjs",
+      "installCommand": "npm ci --include=dev",
+      "buildCommand": "npm run build"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "type": "service",
+        "service": "mcc-trade-licence"
+      }
+    }
+  ]
 }

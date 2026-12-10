@@ -3,7 +3,6 @@ import { currentUser, getLang } from "@/lib/session";
 import { t } from "@/lib/i18n";
 import { setLangAction } from "../actions";
 import { loginAction } from "../actions";
-import { DemoFill } from "@/components/DemoFill";
 
 export default async function LoginPage({
   searchParams,
@@ -62,17 +61,6 @@ export default async function LoginPage({
               {t(lang, "signIn")}
             </button>
           </form>
-
-          <div className="mt-5 border-t border-stone-100 pt-4">
-            <p className="mb-2 text-xs font-medium text-stone-500">{t(lang, "demoAccounts")}:</p>
-            <DemoFill
-              accounts={[
-                { username: "ravi", password: "mcc@123", label: lang === "kn" ? "ರವಿ — ಆರೋಗ್ಯ ನಿರೀಕ್ಷಕ" : "Ravi — Health Inspector" },
-                { username: "vasanthi", password: "mcc@123", label: lang === "kn" ? "ವಸಂತಿ — ಆರೋಗ್ಯಾಧಿಕಾರಿ" : "Vasanthi — Health Officer" },
-              ]}
-            />
-            <p className="mt-2 font-mono text-[11px] text-stone-400">ravi / mcc@123 · vasanthi / mcc@123</p>
-          </div>
 
           <form action={setLangAction} className="mt-4 flex justify-center gap-2 border-t border-stone-100 pt-4">
             <button name="lang" value="kn" className={`rounded-md px-3 py-1 text-xs font-semibold ${lang === "kn" ? "bg-teal-700 text-white" : "bg-stone-100 text-stone-600"}`}>
