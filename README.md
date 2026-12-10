@@ -102,7 +102,14 @@ npm run dev        # → http://localhost:3000
 
 Production build: `npm run build && npm start`.
 
-**Deploying** (Render/Railway with a persistent disk, or a VPS): set `DB_PATH` to a path on the persistent volume and `SESSION_SECRET` to a random string; `npm ci && npm run build && npm start`.
+**Deploying free (Render):**
+
+1. Push the repo to GitHub (below), then go to `render.com` → **New → Blueprint** → pick this repo. `render.yaml` in the repo root configures everything (free tier, Node 20, auto `SESSION_SECRET`).
+2. First deploy takes ~3–4 min; the live URL appears on the service page.
+3. Free-tier notes: the service sleeps after ~15 min idle (first visit then takes up to a minute), and the disk is ephemeral — the DB resets on restart, but the app **auto-seeds fresh Mangalore demo data on boot**, so it always demos correctly.
+4. Want data to survive restarts? Attach a 1 GB disk in the service settings and add env var `DB_PATH=/var/data/mcc.db`.
+
+Run with `node` ≥ 18 (tested on Node 20).
 
 ## 7 · Try this flow to see everything
 

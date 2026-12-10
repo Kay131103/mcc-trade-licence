@@ -1,0 +1,19 @@
+# Render.com blueprint — deploy this repo with one click from the Render dashboard.
+# Free tier: the service sleeps after ~15 min idle (first load then takes ~1 min).
+# The SQLite DB lives on the service's local disk, so it resets on each deploy/restart —
+# the app auto-reseeds Mangalore demo data on boot, so reviewers always see a working demo.
+# For persistence across restarts, attach a Disk and set DB_PATH (see README).
+
+services:
+  - type: web
+    name: mcc-trade-licence
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /login
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NODE_VERSION
+        value: "20"
