@@ -1,20 +1,22 @@
 import fs from "node:fs";
 import path from "node:path";
-import initSqlJs, { type Database as SqlJsDatabase } from "sql.js";
-import { drizzle } from "drizzle-orm/sql-js";
+import { createClient, type Client } from "@libsql/client";
+import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "./schema";
 
 /**
- * SQLite via sql.js (WebAssembly) — deliberately chosen so the app runs
- * with zero native build steps on any machine or host. The database is
- * a single file, held in memory and flushed to disk after every write
- * (`persistDb()`), which is more than enough for a ward office's
- * workload and keeps deployments simple.
+ * Storage: libSQL (Turso-compatible SQLite).
+ *
+ * - With `TURSO_DATABASE_URL` (+ optional `TURSO_AUTH_TOKEN`) set, every
+ *   write goes straight to a free cloud database, so demo data survives
+ *   restarts on any host.
+ * - Without it, the same driver opens a local `file:` SQLite database —
+ *   zero-config local development. One code path for both.
  */
-export type AppDb = ReturnType<typeof drizzle<typeof schema>>;
+export type AppDb = LibSQLDatabase<typeof schema>;
 
 interface State {
-  client: SqlJsDatabase;
+  client: Client;
   db: AppDb;
 }
 
@@ -25,10 +27,31 @@ declare global {
   var __mccDbInit: Promise<State> | undefined;
 }
 
-function dbFile(): string {
-  const configured = process.env.DB_PATH;
-  if (configured && configured.trim()) return configured;
-  return path.join(process.cwd(), "data", "mcc.db");
+function makeClient(): Client {
+  const url = process.env.TURSO_DATABASE_URL?.trim();
+  if (url) {
+    const token = process.env.TURSO_AUTH_TOKEN?.trim();
+    return createClient({ url, authToken: token || undefined });
+  }
+  const file = path.join(process.cwd(), "data", "mcc.db");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  // Windows paths need forward slashes for a file: URL.
+  return createClient({ url: `file:${file.replace(/\\/g, "/")}` });
+}
+
+async function initState(): Promise<State> {
+  const client = makeClient();
+  const db = drizzle(client, { schema });
+  const state: State = { client, db };
+  globalThis.__mccDbState = state;
+  return state;
+}
+
+/** Get the (lazily initialised) shared database. */
+export function getDb(): Promise<State> {
+  if (globalThis.__mccDbState) return Promise.resolve(globalThis.__mccDbState);
+  globalThis.__mccDbInit ??= initState();
+  return globalThis.__mccDbInit;
 }
 
 const DDL = `
@@ -87,50 +110,21 @@ const DDL = `
   CREATE INDEX IF NOT EXISTS idx_events_app ON events (application_id);
 `;
 
-/** Flush the in-memory database to the db file. Call after any write. */
-export function persistDb(): void {
-  const state = globalThis.__mccDbState;
-  if (!state) return;
-  const file = dbFile();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const bytes = state.client.export();
-  fs.writeFileSync(file, Buffer.from(bytes));
-}
-
-async function initState(): Promise<State> {
-  const wasmPath = path.join(process.cwd(), "node_modules", "sql.js", "dist", "sql-wasm.wasm");
-  const raw = await fs.promises.readFile(wasmPath);
-  // sql.js Config expects ArrayBuffer; slice to the exact byte range.
-  const wasmBinary = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer;
-  const SQL = await initSqlJs({ wasmBinary });
-
-  const file = dbFile();
-  let initial: Buffer | undefined;
-  if (fs.existsSync(file)) initial = fs.readFileSync(file);
-
-  const client = new SQL.Database(initial ? new Uint8Array(initial) : undefined);
-  client.exec(DDL);
-
-  const state: State = { client, db: drizzle(client, { schema }) };
-  globalThis.__mccDbState = state;
-  return state;
-}
-
-/** Get the (lazily initialised) shared database. */
-export function getDb(): Promise<State> {
-  if (globalThis.__mccDbState) return Promise.resolve(globalThis.__mccDbState);
-  globalThis.__mccDbInit ??= initState();
-  return globalThis.__mccDbInit;
-}
-
-/** Create tables and seed demo data exactly once on a fresh database. */
+/** Create tables if missing and seed demo data exactly once on a fresh database. */
 export async function initDb(): Promise<AppDb> {
   const state = await getDb();
-  const userCount = state.client.exec("SELECT COUNT(*) AS c FROM users");
-  if (userCount[0]?.values?.[0]?.[0] === 0) {
+  await state.client.executeMultiple(DDL);
+  const users = await state.client.execute("SELECT COUNT(*) AS c FROM users");
+  if (Number(users.rows[0]?.c ?? 0) === 0) {
     const { seed } = await import("./seed");
     await seed(state.db);
-    persistDb();
   }
   return state.db;
 }
+
+/**
+ * Writes on libSQL commit immediately (it is a real database server, not
+ * an in-memory snapshot), so the old flush-to-disk step is no longer
+ * needed. Kept as a no-op so call sites stay unchanged.
+ */
+export function persistDb(): void {}

@@ -1,8 +1,8 @@
 # Render.com blueprint — deploy this repo with one click from the Render dashboard.
 # Free tier: the service sleeps after ~15 min idle (first load then takes ~1 min).
-# The SQLite DB lives on the service's local disk, so it resets on each deploy/restart —
-# the app auto-reseeds Mangalore demo data on boot, so reviewers always see a working demo.
-# For persistence across restarts, attach a Disk and set DB_PATH (see README).
+# Data persistence: create a free Turso database (turso.tech), then add
+#   TURSO_DATABASE_URL / TURSO_AUTH_TOKEN in the service's Environment tab.
+# Without them the app runs on a local SQLite file and auto-reseeds demo data on boot.
 
 services:
   - type: web

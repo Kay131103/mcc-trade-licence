@@ -70,7 +70,7 @@ Why I believe it will work: the intervention is deliberately **narrow** — it d
 | Decision | Choice | Why |
 |---|---|---|
 | Framework | **Next.js 15 (App Router) + TypeScript + Server Actions** | One deployable; server components keep DB logic off the client; forms post directly to server actions — no API layer to maintain for a CRUD-workflow app |
-| Database | **SQLite via sql.js (WebAssembly) + Drizzle ORM** | Zero native build steps → runs on any Windows/Mac/Linux/host; the DB is one file persisted after every write. Drizzle gives typed schemas and migrations-in-code. Swapping to Postgres later is a driver change |
+| Database | **libSQL (Turso-compatible SQLite) + Drizzle ORM** | One driver for both worlds: a local `file:` SQLite DB for development, a free cloud database (Turso) in production via two env vars — demo data survives restarts. Drizzle gives typed schemas; all queries are plain SQLite, so swapping engines is a config change, not a rewrite |
 | AI | **Deterministic rules engine with an LLM-shaped interface** (`aiDocCheck`, `aiInspectionDraft`, `aiFeeAdvice`, `aiCaseSummary`) | Reliable demo everywhere, no key leakage, no per-token cost; the function signatures are the integration contract for a real model |
 | i18n | Hand-rolled typed dictionary (≈90 strings), language in a cookie | 90 strings don't justify an i18n framework; a typed dictionary makes missing translations a compile error — important when Kannada is involved |
 | Auth | HMAC-signed session cookie + hashed demo passwords | Right size for the assignment; the pattern (sign → verify → load user) maps 1:1 to real SSO later |
@@ -80,7 +80,7 @@ Why I believe it will work: the intervention is deliberately **narrow** — it d
 
 ```
 src/
-  db/         schema.ts · index.ts (sql.js + persist) · seed.ts (Mangalore demo data)
+  db/         schema.ts · index.ts (libSQL client + DDL/seed) · seed.ts (Mangalore demo data)
   lib/        flow.ts (state machine, SAKALA SLA) · fees.ts (rate card) · ai.ts (assistance engine)
               domain.ts (trades/wards/docs, bilingual) · i18n.ts · session.ts · format.ts
   app/        login/ · (console)/ dashboard, applications/[id], new · actions.ts (all server actions)
@@ -97,17 +97,24 @@ npm run dev        # → http://localhost:3000
 ```
 
 - Log in with `ravi / mcc@123` or `vasanthi / mcc@123`
-- The database auto-creates and seeds itself with Mangalore demo data on first run (`data/mcc.db`)
-- No environment variables are required (optional: `DB_PATH`, `SESSION_SECRET`)
+- Without any env vars, data lives in a local SQLite file (`data/mcc.db`), auto-created and seeded with Mangalore demo data on first run
+- Optional: point it at a **free cloud database** so data survives restarts and redeploys (turso.tech — free tier, no card):
+  ```bash
+  # one-time, with the Turso CLI
+  turso db create mcc
+  turso db show mcc --url      # → TURSO_DATABASE_URL
+  turso db tokens create mcc   # → TURSO_AUTH_TOKEN
+  ```
+  then set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in `.env` / your host's dashboard
 
 Production build: `npm run build && npm start`.
 
 **Deploying free (Render):**
 
 1. Push the repo to GitHub (below), then go to `render.com` → **New → Blueprint** → pick this repo. `render.yaml` in the repo root configures everything (free tier, Node 20, auto `SESSION_SECRET`).
-2. First deploy takes ~3–4 min; the live URL appears on the service page.
-3. Free-tier notes: the service sleeps after ~15 min idle (first visit then takes up to a minute), and the disk is ephemeral — the DB resets on restart, but the app **auto-seeds fresh Mangalore demo data on boot**, so it always demos correctly.
-4. Want data to survive restarts? Attach a 1 GB disk in the service settings and add env var `DB_PATH=/var/data/mcc.db`.
+2. In the service's **Environment** tab, add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` — from then on the database is in the cloud and survives restarts. (Skip this and the app still works, auto-reseeding demo data on each boot.)
+3. First deploy takes ~3–4 min; the live URL appears on the service page.
+4. Free-tier note: the service sleeps after ~15 min idle — the first visit then takes up to a minute.
 
 Run with `node` ≥ 18 (tested on Node 20).
 
